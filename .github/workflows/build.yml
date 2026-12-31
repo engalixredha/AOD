@@ -14,6 +14,49 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
+      - name: Add colored dials and song island
+        run: |
+          cat >> app/src/main/assets/aod.html <<'EOF'
+          <style>
+          .screen{height:calc(100%/var(--k,1))}
+          .screen .media{position:absolute;top:8px;left:50%;translate:-50%;width:178px;height:38px;padding:4px 10px 4px 5px;background:#000;border:1px solid #2c2c2c;border-radius:30px;overflow:hidden;transition:width .35s,height .35s}
+          body.low .screen .media{top:auto;bottom:14px}
+          .screen .media:before,.media .wave,.media .times,.media .who,.media .ctl{display:none}
+          .media .art{width:28px;height:28px;padding:1px}
+          .eq{position:absolute;right:14px;top:11px;display:flex;gap:3px;align-items:center;height:14px}
+          .eq span{width:3px;height:4px;border-radius:2px;background:#5ee08a}
+          .playing .eq span{animation:eq .7s ease-in-out infinite alternate}
+          .eq span:nth-child(2){animation-delay:-.4s!important}
+          @keyframes eq{to{height:14px}}
+          .screen .media.open{width:360px;height:148px;padding:14px}
+          .media.open .art{width:52px;height:52px}
+          .media.open .who{display:block;padding-right:36px}
+          .media.open .ctl{display:flex;margin-top:8px;gap:28px}
+          #islandPos{display:block;margin:8px auto 0;border:2px solid #2a2a2a;color:#999;padding:6px 11px;font-size:12px}
+          </style>
+          <script>
+          const DIALS=["#1f3f7a","#7a1f2b","#0f5a4a","#14601f","#7a5510","#0b5a3a","#3d2470","#1b2a6b","#8a2410","#27406a","#4a4f1c","#5a1f55","#6a4a2a","#0d5866","#9a4a3a","#3a4652","#08536e"];
+          const basePaintFace=paint;
+          paint=i=>{basePaintFace(i);const s=slides[i];if(!s)return;const n=list[i];
+          s.querySelector(".face").insertAdjacentHTML("afterbegin",`<radialGradient id="dial${n}"><stop offset="0" stop-color="${DIALS[n]}"/><stop offset="1" stop-color="${DIALS[n]}" stop-opacity=".35"/></radialGradient><circle cx="110" cy="110" r="101" fill="url(#dial${n})"/>`)};
+          let low=read("aod-island-low",false),seen=0;
+          slides.forEach(s=>{const m=s.querySelector(".media");let t;
+          m.insertAdjacentHTML("beforeend",'<div class="eq"><span></span><span></span><span></span></div>');
+          m.addEventListener("pointerup",e=>e.stopPropagation());
+          m.addEventListener("click",e=>{if(!e.target.closest("button"))m.classList.toggle("open");clearTimeout(t);t=setTimeout(()=>m.classList.remove("open"),6000)})});
+          const basePaint=paintMedia;
+          paintMedia=s=>{basePaint(s);const m=s.querySelector(".media");if(media&&media.playing)seen=Date.now();
+          m.hidden=!(show.includes("music")&&media&&Date.now()-seen<15000);
+          m.classList.toggle("playing",!!(media&&media.playing));
+          s.firstElementChild.classList.remove("has-media")};
+          document.body.classList.toggle("low",low);
+          if(!AOD){const b=document.createElement("button");b.id="islandPos";
+          const name=()=>b.textContent="Island: "+(low?"bottom":"top");name();
+          b.onclick=()=>{low=!low;save("aod-island-low",low);document.body.classList.toggle("low",low);name()};
+          $("chips").after(b)}
+          draw();
+          </script>
+          EOF
       - run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
