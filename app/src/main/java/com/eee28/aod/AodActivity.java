@@ -43,7 +43,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         setTurnScreenOn(true);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         WindowManager.LayoutParams lp = getWindow().getAttributes();
-        lp.screenBrightness = 0.08f;
+        lp.screenBrightness = 0.01f;
         lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         getWindow().setAttributes(lp);
         getWindow().setDecorFitsSystemWindows(false);

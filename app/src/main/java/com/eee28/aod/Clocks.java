@@ -11,7 +11,7 @@ final class Clocks {
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        w.loadUrl("file:///android_asset/clocks.html" + (aod ? "?aod" : ""));
+        w.loadUrl("file:///android_asset/aod.html" + (aod ? "?aod" : ""));
         return w;
     }
 }

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AOD</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,Roboto,sans-serif}
+#track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.f{flex:0 0 100%;display:grid;place-items:center}.f svg{width:92vw;max-height:92vh}
+svg{fill:none;stroke-linecap:round;stroke-linejoin:round}text{stroke:none;text-anchor:middle;dominant-baseline:central}
+</style></head><body><div id="track"></div>
+<svg width="0" height="0" style="position:absolute"><symbol id="crest" viewBox="20 10 895 930"><g stroke="#8a8a8a" stroke-width="14" fill="none"><g><path d="M40 255 L450 28 L450 118 L115 300 L118.8128034 513.02688988 L237.09508561 456.4299424 L237.93416522 519.51108591 L114.71291866 574.5692603 L111.19673157 721.85339355 L231.27224731 773.63024902 L232.45533752 842.10009766 L48.30292892 765.12561035 L40 255 Z" /></g><g><path d="M258 291 L450 186 L450 271 L330 338 L329.99999752 502.61243055 L450 435.05004883 L450 511.18276759 L330.25793705 578.03826583 L329.04849243 819.22924805 L396.35470581 849.56726074 L396.46292114 920.23516846 L269.6161499 857.17828369 L258 291 Z" /></g><g><path d="M478 28 L893 257 L893 331.21362305 L558 158 L558 201 L893 386 L893 473 L558 289 L557.15498958 473.68421053 L717.62408447 397.87530518 L795.99078369 440.75979614 L478.86123657 586.33972168 L478 28 Z" /></g><g transform="matrix(1 0 0 .929 -190 -14.36)"><g><path transform="matrix(1, 0, 0, 0.963513076305389, 0, 36.8517913818359)" d="M607 715 L634 673 L788 595 L830 620 L830 735 L812 757 L671 859 L671 905 L830 826 L830 901 L607 1010 L607 848 L630 818 L762 720 L762 679 L671 720 L671 745 L607 777 L607 715 Z" fill-rule="evenodd" /></g><g><path d="M850.71289062 626.83306885 L878 575 L1012 502 L1083 542 L1083 624 L1048 659 L1083 681 L1083 761.41870117 L1053 793.6706543 L888.93640137 872.6340332 L851 859 L851 759 L878 729 L851 710 L850.71289062 626.83306885 Z M920 622 L1011 574 L1011 633 L920 683 L920 622 Z M920 750 L1011 701 L1011 764 L920 810 L920 750 Z" fill-rule="evenodd" /></g></g></g></symbol></svg>
+<script>
+const W="#b4b4b4",G="#6e6e6e",D="#3a3a3a",TAU=Math.PI*2,p2=n=>String(n).padStart(2,"0");
+const pt=(a,r,x=110,y=110)=>[+(x+r*Math.sin(a*Math.PI/180)).toFixed(2),+(y-r*Math.cos(a*Math.PI/180)).toFixed(2)];
+const P=(d,c=G,w=1,e="")=>`<path d="${d}" stroke="${c}" stroke-width="${w}" ${e}/>`;
+const C=(x,y,r,c=G,w=1,e="")=>`<circle cx="${x}" cy="${y}" r="${r}" stroke="${c}" stroke-width="${w}" ${e}/>`;
+const L=(a,b,c=G,w=1)=>P(`M${a}L${b}`,c,w);
+const T=(x,y,t,z=10,c=G,e="")=>`<text x="${x}" y="${y}" font-size="${z}" fill="${c}" ${e}>${t}</text>`;
+const logo=(y,w=20,x=110)=>`<use href="#crest" x="${x-w/2}" y="${y}" width="${w}" height="${w*1.04}"/>`;
+const ticks=(n,r1,r2,c=D,w=1,x=110,y=110)=>Array.from({length:n},(_,i)=>L(pt(i*360/n,r1,x,y),pt(i*360/n,r2,x,y),c,w)).join("");
+const nums=(a,r,z=11,c=G)=>a.map((n,i)=>n===""?"":T(...pt(i*360/a.length,r),n,z,c)).join("");
+const ring=()=>C(110,110,100,D);
+// outline hand
+const hand=(a,len,w,c=W,x=110,y=110)=>`<path d="M${x} ${y-len}L${x+w} ${y-len*.8}L${x+w*.6} ${y}H${x-w*.6}L${x-w} ${y-len*.8}Z" stroke="${c}" stroke-width="1" transform="rotate(${a} ${x} ${y})"/>`;
+const hands=(t,x=110,y=110,k=1,sec=true)=>hand(t.h*30,46*k,3.6,W,x,y)+hand(t.m*6,72*k,2.6,W,x,y)+(sec?L([x,y],pt(t.S*6,78*k,x,y),G,.8):"")+C(x,y,3,W);
+const sub=(x,y,r,a)=>C(x,y,r,D)+ticks(12,r-3,r,D,1,x,y)+L([x,y],pt(a,r-5,x,y),W,1);
+const FACES=[
+["Grand Tourbillon",t=>ring()+ticks(12,86,96,G)+logo(36,22)+sub(64,108,17,t.H*15)+sub(156,108,17,t.d.getDate()*360/31)+C(110,160,25,G)+`<g transform="rotate(${t.S*6} 110 160)">`+C(110,160,15,D)+[0,120,240].map(a=>L([110,160],pt(a,23,110,160),G)).join("")+"</g>"+hand(t.h*30,46,3.6)+hand(t.m*6,72,2.6)+C(110,110,3,W)],
+["Chronograph",t=>ring()+ticks(60,93,97)+ticks(12,86,97,G)+C(197,70,5,D)+C(197,150,5,D)+logo(38,22)+sub(68,110,20,t.H*15)+sub(152,110,20,t.S*6)+`<rect x="98" y="150" width="24" height="18" rx="3" stroke="${D}"/>`+T(110,159,t.d.getDate(),11,W)+hands(t)],
+["Smith chart",t=>{const r=84,X=u=>110+u*r;let g=ring()+L([X(-1),110],[X(1),110],D);[0,.5,1,2].forEach(v=>g+=C(X(v/(1+v)),110,r/(1+v),D));[.5,1,2].forEach(x=>[1,-1].forEach(k=>{const n=x*x+1,u=(x*x-1)/n,v=2*x/n;g+=P(`M${X(1)} 110A${r/x} ${r/x} 0 0 ${k>0?1:0} ${X(u)} ${110-k*v*r}`,D)}));return g+C(...pt(t.S*6,42),3,W)+C(110,110,42,D,1,'stroke-dasharray="2 4"')+hands(t,110,110,1,false)}],
+["Lissajous scope",t=>{let g=ring();for(let i=50;i<=170;i+=30)g+=L([i,40],[i,180],"#222")+L([40,i],[180,i],"#222");let d="";for(let i=0;i<=200;i++){const u=i/200*TAU;d+=(i?"L":"M")+(110+56*Math.sin(3*u+t.S/60*TAU)).toFixed(1)+" "+(110+56*Math.sin(2*u)).toFixed(1)}return g+P(d,G)+hands(t,110,110,1,false)}],
+["Voltmeter",t=>{let g=ring()+P(`M${pt(-60,76,110,150)}A76 76 0 0 1 ${pt(60,76,110,150)}`,G);for(let i=0;i<=12;i++){const a=-60+i*10;g+=L(pt(a,70,110,150),pt(a,76,110,150),G)}[0,20,40,60].forEach((n,i)=>g+=T(...pt(-60+i*40,87,110,150),n,9));return g+logo(160,18)+T(110,112,"V",14)+L([110,150],pt(-60+t.h*10,48,110,150),W,2.4)+L([110,150],pt(-60+t.m*2,72,110,150),W,1)+C(110,150,6,W)}],
+["Radar",t=>{const a=t.S*6;return ring()+[28,56,84].map(r=>C(110,110,r,D)).join("")+[0,45,90,135].map(x=>L(pt(x,84),pt(x+180,84),"#222")).join("")+[0,8,16,24].map((o,i)=>L([110,110],pt(a-o,84),[W,G,D,"#222"][i])).join("")+C(...pt(t.h*30,44),5,W)+C(...pt(t.m*6,70),3,W)+T(110,196,p2(t.H)+":"+p2(t.M),10,G)}],
+["Fourier",t=>{let d="";for(let i=0;i<=160;i++){const x=i/160*TAU*2,y=[1,3,5].reduce((s,n)=>s+Math.sin(n*(x+t.S/10))/n,0);d+=(i?"L":"M")+(40+i*.875)+" "+(150-y*20).toFixed(1)}return ring()+logo(30,20)+T(110,90,p2(t.H)+":"+p2(t.M),34,W,'font-weight="200"')+P(d,G)+T(110,186,"f + 3f + 5f",8,D)}],
+["Solar system",t=>ring()+[34,56,78].map(r=>C(110,110,r,D)).join("")+C(110,110,12,W)+C(...pt(t.h*30,34),7,W)+C(...pt(t.m*6,56),5,G)+`<ellipse cx="${pt(t.m*6,56)[0]}" cy="${pt(t.m*6,56)[1]}" rx="10" ry="3" stroke="${D}"/>`+C(...pt(t.S*6,78),2.5,G)],
+["Racing tachometer",t=>ring()+ticks(60,88,93)+nums([12,1,2,3,4,5,6,7,8,9,10,11],74)+Array.from({length:15},(_,i)=>C(...pt(-70+i*10,97),2,i<=t.S%15?W:D)).join("")+hands(t)],
+["Moonphase",t=>{const f=((((t.d-Date.UTC(2000,0,6,18,14))/864e5)%29.530589+29.530589)%29.530589)/29.530589,r=16,k=Math.cos(f*TAU),w=f<.5;return ring()+nums(["XII","I","II","III","IV","V","","VII","VIII","IX","X","XI"],84,11)+logo(48,18)+C(110,158,r,D)+P(`M110 ${158-r}A${r} ${r} 0 0 ${w?1:0} 110 ${158+r}A${r*Math.abs(k)} ${r} 0 0 ${(k>0)===w?0:1} 110 ${158-r}Z`,G)+hands(t)}],
+["Pilot",t=>ring()+ticks(60,90,96)+nums(["",1,2,3,4,5,6,7,8,9,10,11],76,16,W)+P("M103 24H117L110 38Z",W)+hands(t)],
+["Word watch",t=>{const R=["ITLISASAMPM","ACQUARTERDC","TWENTYFIVEX","HALFSTENFTO","PASTERUNINE","ONESIXTHREE","FOURFIVETWO","EIGHTELEVEN","SEVENTWELVE","TENSEOCLOCK"],on=new Set,lit=(r,c,n)=>{for(let i=0;i<n;i++)on.add(r+","+(c+i))};lit(0,0,2);lit(0,3,2);
+const H={1:[5,0,3],2:[6,8,3],3:[5,6,5],4:[6,0,4],5:[6,4,4],6:[5,3,3],7:[8,0,5],8:[7,0,5],9:[4,7,4],10:[9,0,3],11:[7,5,6],12:[8,5,6]},five=Math.floor(t.M/5),M={1:[[2,6,4]],2:[[3,5,3]],3:[[1,2,7]],4:[[2,0,6]],5:[[2,0,6],[2,6,4]],6:[[3,0,4]]};
+let h=t.H%12;if(five){const m=five<=6?five:12-five;M[m].forEach(a=>lit(...a));if(five<=6)lit(4,0,4);else{lit(3,9,2);h=(h+1)%12}}else lit(9,5,6);lit(...H[h||12]);
+let g=ring();R.forEach((row,r)=>[...row].forEach((ch,c)=>g+=T(55+c*11,56+r*12,ch,9,on.has(r+","+c)?W:"#262626")));return g+Array.from({length:t.M%5},(_,i)=>C(98+i*8,188,2,G)).join("")}],
+["Regulator",t=>ring()+ticks(60,88,95)+logo(100,18,62)+sub(110,66,27,t.h*30)+sub(110,154,27,t.S*6)+hand(t.m*6,84,2.6)+C(110,110,3,W)],
+["Star tiles",t=>{const sq=(a,r)=>P("M"+[0,90,180,270].map(k=>pt(k+a,r)).join("L")+"Z",D);return ring()+[0,30,60].map(a=>sq(a,66)).join("")+Array.from({length:12},(_,i)=>C(...pt(i*30,84),3,G)).join("")+logo(98,22)+hands(t)}],
+["Salmon sector",t=>ring()+C(110,110,82,D)+C(110,110,60,D)+ticks(60,82,88)+ticks(12,60,82,G)+nums([12,"",2,"",4,"","","",8,"",10,""],96,9)+sub(110,152,20,t.S*6)+hands(t,110,110,1,false)],
+["Meteorite",t=>{let g=ring();[25,82,143].forEach((a,j)=>{for(let k=-2;k<=2;k++){const o=k*26+j*7,h=Math.sqrt(88*88-o*o),c=pt(a+90,o),u=pt(a,h,...c),v=pt(a+180,h,...c);g+=L(u,v,"#242424")}});return g+ticks(12,84,96,G)+logo(46,20)+hands(t)}],
+["Dot matrix",t=>{const F=[[14,17,19,21,25,17,14],[4,12,4,4,4,4,14],[14,17,1,2,4,8,31],[31,2,4,2,1,17,14],[2,6,10,18,31,2,2],[31,16,30,1,1,17,14],[6,8,16,30,17,17,14],[31,1,2,4,8,8,8],[14,17,17,14,17,17,14],[14,17,17,15,1,2,12]];let g=ring()+logo(44,22),x=35;
+[...p2(t.H)+":"+p2(t.M)].forEach(ch=>{if(ch===":"){g+=C(x+3,100,2,W)+C(x+3,118,2,W);x+=14;return}F[+ch].forEach((row,r)=>{for(let c=0;c<5;c++)if(row>>(4-c)&1)g+=C(x+c*6.5,89+r*6.5,2.2,W,.8)});x+=36});return g+P(`M60 160H${60+t.S*100/59}`,G)}]];
+const time=()=>{const d=new Date,S=d.getSeconds(),m=d.getMinutes()+S/60;return{d,S,m,h:d.getHours()%12+m/60,H:d.getHours(),M:d.getMinutes()}};
+const AOD=location.search.includes("aod"),track=document.getElementById("track");
+let saved=0;try{saved=Math.min(FACES.length-1,+localStorage.getItem("aod-face")||0)}catch(e){}
+const shown=AOD?[FACES[saved]]:FACES;
+track.innerHTML=shown.map(()=>`<div class="f"><svg viewBox="0 0 220 220"></svg></div>`).join("");
+const svgs=track.querySelectorAll(".f>svg");
+const draw=()=>{const t=time();shown.forEach((f,i)=>svgs[i].innerHTML=f[1](t))};
+draw();setInterval(draw,1000);
+if(!AOD){requestAnimationFrame(()=>track.scrollLeft=saved*track.clientWidth);
+track.addEventListener("scroll",()=>{try{localStorage.setItem("aod-face",Math.round(track.scrollLeft/track.clientWidth))}catch(e){}},{passive:true})}
+</script></body></html>
