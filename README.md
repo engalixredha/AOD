@@ -3,7 +3,7 @@
 The EEE28 clocks as an always-on style display for Android (built for the Poco X6 Pro).
 
 ## Get the APK
-Actions tab, newest "Build APK" run, download the `AOD-apk` artifact and unzip it.
+Releases section, newest release, download `AOD.apk`.
 
 ## Set up on the phone
 1. Install the APK and open AOD. Swipe to the clock you want.
