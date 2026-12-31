@@ -16,7 +16,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.OvershootInterpolator
-import android.webkit.WebView
 import android.widget.FrameLayout
 import java.text.SimpleDateFormat
 import java.util.*
@@ -34,7 +33,7 @@ class ClockView(context: Context, private val openSettings: () -> Unit) : View(c
     private val bottom = RectF()
     private val close = Runnable { expand(false) }
     private val exams = listOf("Probability" to "2027-01-05", "EM Fields" to "2027-01-10", "Digital Design" to "2027-01-14")
-    private var tourbillon: WebView? = null
+    private var tourbillon: TourbillonView? = null
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -42,28 +41,11 @@ class ClockView(context: Context, private val openSettings: () -> Unit) : View(c
             val root = parent as? ViewGroup ?: return@post
             if (tourbillon != null) return@post
             root.setBackgroundColor(Color.BLACK)
-            val web = WebView(context)
-            web.setBackgroundColor(Color.BLACK)
-            web.settings.javaScriptEnabled = true
-            web.settings.domStorageEnabled = true
-            web.settings.textZoom = 100
-            val scale = width / 360f
-            root.addView(web, 0, FrameLayout.LayoutParams((345 * scale).toInt(), (360 * scale).toInt()))
-            web.loadUrl("file:///android_asset/clocks.html?face=0")
-            tourbillon = web
+            val watch = TourbillonView(context)
+            root.addView(watch, 0, FrameLayout.LayoutParams(width, width))
+            tourbillon = watch
             invalidate()
         }
-    }
-
-    override fun onWindowVisibilityChanged(visibility: Int) {
-        super.onWindowVisibilityChanged(visibility)
-        if (visibility == VISIBLE) tourbillon?.onResume() else tourbillon?.onPause()
-    }
-
-    override fun onDetachedFromWindow() {
-        tourbillon?.destroy()
-        tourbillon = null
-        super.onDetachedFromWindow()
     }
 
     private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
@@ -150,7 +132,7 @@ class ClockView(context: Context, private val openSettings: () -> Unit) : View(c
         val cy = h * if (media != null && island != 1) 0.34f else 0.42f
         tourbillon?.let {
             it.visibility = if (watch) VISIBLE else GONE
-            it.translationX = (7.5f + dx) * unit
+            it.translationX = dx * unit
             it.translationY = (cy - 180 + dy) * unit
         }
         if (!watch) c.drawColor(Color.BLACK)
