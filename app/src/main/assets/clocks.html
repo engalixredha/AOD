@@ -2483,5 +2483,8 @@ track.addEventListener("keydown",e=>{const w=hit(e);if(w&&(e.key==="Enter"||e.ke
 addEventListener("keydown",e=>{if(e.key==="Escape")close()})})();
 </script><script>(()=>{const f=new URLSearchParams(location.search).get("face");if(f===null)return;
 document.head.insertAdjacentHTML("beforeend","<style>#wtrack>svg{filter:none!important}#wdots,#wfin{display:none!important}body{min-height:100vh;overflow:hidden}#watches{width:min(100vw,96vh)!important}</style>");
-const t=document.getElementById("wtrack"),go=()=>{t.scrollLeft=(+f)*t.clientWidth;t.dispatchEvent(new Event("scroll"))};go();requestAnimationFrame(go);setTimeout(go,200)})();</script>
+const t=document.getElementById("wtrack"),n=+f;
+document.head.insertAdjacentHTML("beforeend","<style>#wtrack>:not(.pick){display:none!important}#watches{filter:grayscale(1) brightness(1.35)!important}</style>");
+const go=()=>{const el=n===0?t.querySelector("#tourbillon"):t.querySelectorAll(":scope>svg")[n-1];if(!el)return;el.classList.add("pick");const c=el.previousElementSibling;if(n>0&&c&&c.tagName==="CANVAS"&&c.id!=="tourbillon")c.classList.add("pick");t.scrollLeft=0};
+go();new MutationObserver(()=>{go();t.dispatchEvent(new Event("scroll"))}).observe(t,{childList:true});setTimeout(()=>t.dispatchEvent(new Event("scroll")),100)})();</script>
 </body></html>
