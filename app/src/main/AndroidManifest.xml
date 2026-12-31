@@ -1,27 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <application android:label="AOD" android:icon="@drawable/icon" android:theme="@style/App">
-        <activity android:name=".MainActivity" android:exported="true">
+    <application android:label="AOD Kotlin" android:icon="@drawable/icon" android:theme="@style/App">
+        <activity android:name=".ClockActivity" android:exported="true" android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <activity android:name=".AodActivity" android:exported="false" android:excludeFromRecents="true"
-            android:taskAffinity="" android:launchMode="singleInstance" android:screenOrientation="portrait"/>
-        <service android:name=".AodService" android:exported="false" android:foregroundServiceType="specialUse">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Shows a clock when the screen is turned off"/>
-        </service>
-        <service android:name=".MediaListener" android:exported="false" android:label="AOD music controls"
+        <service android:name=".MediaListener" android:exported="false" android:label="AOD Kotlin music"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
         </service>
-        <receiver android:name=".BootReceiver" android:exported="false">
-            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
-        </receiver>
     </application>
 </manifest>
