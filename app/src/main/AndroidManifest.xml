@@ -3,6 +3,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application android:label="AOD Kotlin" android:icon="@drawable/icon" android:theme="@style/App">
         <activity android:name=".ClockActivity" android:exported="true" android:screenOrientation="portrait"
             android:launchMode="singleInstance">
@@ -11,13 +12,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <activity android:name=".TourbillonActivity" android:label="Native Tourbillon" android:exported="true"
-            android:screenOrientation="portrait" android:taskAffinity="com.eee28.aod.tourbillon">
+        <receiver android:name=".StartReceiver" android:exported="true">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
-        </activity>
+        </receiver>
         <service android:name=".ScreenService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Shows a clock when the screen is turned off"/>
         </service>
