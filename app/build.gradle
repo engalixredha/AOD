@@ -1,4 +1,7 @@
-plugins { id "com.android.application" }
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+}
 android {
     namespace "com.eee28.aod"
     compileSdk 34
@@ -10,4 +13,10 @@ android {
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
         versionName "1.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
     }
+    buildTypes { debug { applicationIdSuffix ".kt" } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
 }
