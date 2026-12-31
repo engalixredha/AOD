@@ -1,38 +1,22 @@
 package com.eee28.aod;
 
-import android.app.AlarmManager;
-import android.content.Context;
-import android.os.BatteryManager;
-import android.text.format.DateFormat;
-import android.webkit.JavascriptInterface;
+import android.app.Activity;
+import android.view.View;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
 final class Clocks {
-    /** What the clock page may ask the phone. */
-    public static final class Phone {
-        private final Context c;
-        Phone(Context c) { this.c = c.getApplicationContext(); }
-
-        @JavascriptInterface public String battery() {
-            BatteryManager b = c.getSystemService(BatteryManager.class);
-            return b.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) + "%" + (b.isCharging() ? ", charging" : "");
-        }
-
-        @JavascriptInterface public String alarm() {
-            AlarmManager.AlarmClockInfo a = c.getSystemService(AlarmManager.class).getNextAlarmClock();
-            if (a == null || a.getTriggerTime() - System.currentTimeMillis() > 24 * 3600_000L) return "";
-            return DateFormat.getTimeFormat(c).format(a.getTriggerTime());
-        }
-    }
-
-    static WebView view(Context c, boolean aod) {
-        WebView w = new WebView(c);
+    static WebView view(Activity a, boolean aod) {
+        WebView w = new WebView(a);
         w.setBackgroundColor(0xFF000000);
+        w.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        w.setOnLongClickListener(v -> true);
+        w.setHapticFeedbackEnabled(false);
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        w.addJavascriptInterface(new Phone(c), "Phone");
+        s.setTextZoom(100);   // the layout must not change with the phone's font size
+        w.addJavascriptInterface(new Phone(a), "Phone");   // only our own page is ever loaded
         w.loadUrl("file:///android_asset/aod.html" + (aod ? "?aod" : ""));
         return w;
     }

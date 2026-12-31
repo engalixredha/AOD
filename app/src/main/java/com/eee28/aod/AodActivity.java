@@ -8,8 +8,6 @@ import android.hardware.SensorManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.view.GestureDetector;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -17,7 +15,7 @@ import android.view.WindowManager;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 
-/** The dim clock drawn over the lock screen. Double tap, or the power button, closes it. */
+/** The dim clock drawn over the lock screen. Double tap outside the buttons, or the power button, closes it. */
 public class AodActivity extends Activity implements SensorEventListener {
     static AodActivity showing;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -52,13 +50,6 @@ public class AodActivity extends Activity implements SensorEventListener {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
         root.addView(web);
-        final GestureDetector taps = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onDown(MotionEvent e) { return true; }
-            @Override public boolean onDoubleTap(MotionEvent e) { finish(); return true; }
-        });
-        View cover = new View(this);   // swallows touches so the page cannot be swiped by accident
-        cover.setOnTouchListener((v, e) -> taps.onTouchEvent(e));
-        root.addView(cover);
         setContentView(root);
         handler.post(shift);
     }
