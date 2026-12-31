@@ -3,6 +3,10 @@ package com.eee28.aod
 import android.app.Activity
 import android.content.Context
 import android.graphics.*
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Bundle
 import android.view.View
 import java.util.Calendar
@@ -16,12 +20,36 @@ class TourbillonActivity : Activity() {
     }
 }
 
-class TourbillonView(context: Context) : View(context) {
+class TourbillonView(context: Context) : View(context), SensorEventListener {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val steel = intArrayOf(0xFFF4F4F4.toInt(), 0xFF55585E.toInt(), 0xFFD6D8DC.toInt(), 0xFF3A3C42.toInt(), 0xFFF4F4F4.toInt())
     private val case = SweepGradient(0f, 0f, steel, null)
     private val dial = RadialGradient(-30f, -40f, 150f, intArrayOf(0xFF34373E.toInt(), 0xFF101114.toInt(), 0xFF050506.toInt()), null, Shader.TileMode.CLAMP)
     private val metal = LinearGradient(-4f, 0f, 4f, 0f, intArrayOf(Color.WHITE, 0xFFD0D2D6.toInt(), 0xFF6C6F76.toInt()), floatArrayOf(0f, 0.5f, 0.51f), Shader.TileMode.CLAMP)
+
+    // sunray brushing: two soft beams of light across the dial
+    private val sunray = SweepGradient(0f, 0f, intArrayOf(0x00FFFFFF, 0x30FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x30FFFFFF, 0x00FFFFFF, 0x00FFFFFF),
+        floatArrayOf(0f, 0.12f, 0.24f, 0.5f, 0.62f, 0.74f, 1f))
+    private val turn = Matrix()
+    private var tilt = 0f
+    private val sensors = context.getSystemService(SensorManager::class.java)
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        sensors.unregisterListener(this)
+        if (isVisible) {
+            sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
+                sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+            }
+            invalidate()
+        }
+    }
+
+    override fun onSensorChanged(event: SensorEvent) {
+        tilt += ((event.values[0] * 12f + event.values[1] * 6f) - tilt) * 0.15f
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
     // crest outline, in the same coordinates as the original artwork
     private val crest = Path().apply {
@@ -38,11 +66,17 @@ class TourbillonView(context: Context) : View(context) {
         val scale = minOf(width, height) * 0.46f / 100f
         c.scale(scale, scale)
 
+        turn.setRotate(tilt)
+        case.setLocalMatrix(turn)
         fill(case)
         c.drawCircle(0f, 0f, 100f, paint)
         fill(null, 0xFF17181C.toInt())
         c.drawCircle(0f, 0f, 93f, paint)
         fill(dial)
+        c.drawCircle(0f, 0f, 90f, paint)
+        turn.setRotate(-tilt * 1.6f - 20f)
+        sunray.setLocalMatrix(turn)
+        fill(sunray)
         c.drawCircle(0f, 0f, 90f, paint)
 
         ring(c, 6..66 step 3, 0.25f, 0x14FFFFFF)
