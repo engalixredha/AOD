@@ -6,6 +6,8 @@ import android.graphics.*
 import android.os.Bundle
 import android.view.View
 import java.util.Calendar
+import kotlin.math.PI
+import kotlin.math.sin
 
 class TourbillonActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,11 +36,7 @@ class TourbillonView(context: Context) : View(context) {
         fill(dial)
         c.drawCircle(0f, 0f, 90f, paint)
 
-        paint.shader = null
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 0.25f
-        paint.color = 0x14FFFFFF
-        for (r in 6..66 step 3) c.drawCircle(0f, 0f, r.toFloat(), paint)
+        ring(c, 6..66 step 3, 0.25f, 0x14FFFFFF)
 
         paint.style = Paint.Style.FILL
         paint.color = 0xFF9A9DA4.toInt()
@@ -48,6 +46,7 @@ class TourbillonView(context: Context) : View(context) {
         }
 
         for (i in 0 until 12) {
+            if (i == 6) continue
             c.save()
             c.rotate(i * 30f)
             fill(metal)
@@ -62,16 +61,61 @@ class TourbillonView(context: Context) : View(context) {
         val now = Calendar.getInstance()
         val minute = now[Calendar.MINUTE]
         val second = now[Calendar.SECOND] + now[Calendar.MILLISECOND] / 1000f
+        tourbillon(c, second)
         hand(c, now[Calendar.HOUR] * 30 + minute / 2f, 48f, 5f)
         hand(c, minute * 6 + second / 10, 76f, 3.6f)
-        hand(c, second * 6, 84f, 0.9f)
 
         fill(case)
         c.drawCircle(0f, 0f, 4.5f, paint)
         fill(null, Color.BLACK)
         c.drawCircle(0f, 0f, 1.5f, paint)
 
-        if (isShown) postInvalidateDelayed(125)
+        if (isShown) postInvalidateDelayed(33)
+    }
+
+    private fun tourbillon(c: Canvas, second: Float) {
+        c.save()
+        c.translate(0f, 50f)
+        fill(case)
+        c.drawCircle(0f, 0f, 29f, paint)
+        fill(null, 0xFF030304.toInt())
+        c.drawCircle(0f, 0f, 26f, paint)
+
+        // balance wheel swings back and forth, three full swings a second
+        c.save()
+        c.rotate(second * 6f + 140f * sin(second * 3f * 2f * PI.toFloat()))
+        ring(c, 15..15, 2f, 0xFFC9A45C.toInt())
+        fill(null, 0xFFC9A45C.toInt())
+        c.drawRect(-15f, -0.8f, 15f, 0.8f, paint)
+        for (i in 0 until 4) {
+            c.drawCircle(0f, -16.5f, 1.5f, paint)
+            c.rotate(90f)
+        }
+        ring(c, 3..7 step 1, 0.35f, 0xFF8FA6C8.toInt())
+        c.restore()
+
+        // the cage turns once a minute and carries the seconds pointer
+        c.rotate(second * 6f)
+        for (i in 0 until 3) {
+            fill(metal)
+            paint.setShadowLayer(2f, 1f, 1.5f, Color.BLACK)
+            c.drawRoundRect(-1.8f, -24f, 1.8f, 0f, 1.8f, 1.8f, paint)
+            fill(null, 0xFFB0283C.toInt())
+            c.drawCircle(0f, -20f, 1.6f, paint)
+            c.rotate(120f)
+        }
+        fill(case)
+        c.drawCircle(0f, 0f, 3.5f, paint)
+        fill(null, Color.WHITE)
+        c.drawCircle(0f, -24f, 1.6f, paint)
+        c.restore()
+    }
+
+    private fun ring(c: Canvas, radii: IntProgression, width: Float, color: Int) {
+        fill(null, color)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = width
+        for (r in radii) c.drawCircle(0f, 0f, r.toFloat(), paint)
     }
 
     private fun fill(shader: Shader?, color: Int = Color.WHITE) {
