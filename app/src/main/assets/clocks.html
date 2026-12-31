@@ -2422,6 +2422,7 @@ const cc=document.createElement("canvas");cc.id="chrono";cc.width=1000;cc.height
 const LIT=[["E3","smith","Smith chart watch"],["E5","scope","Lissajous scope watch"],["E6","volt","Voltmeter watch"],["E7","radar","Radar watch"],["E8","fourier","Fourier watch"],["N1","solar","Solar system watch"],["N2","tacho","Racing tachometer watch"],["L2","moon","Moonphase watch"],["L6","pilot","Pilot watch"],["W3","word","Word watch"],["W9","regulator","Regulator watch"],["X9","tiles","Star tiles watch"],["X10","salmon","Salmon sector watch"],["Z9","meteor","Meteorite watch"],["Z5","matrix","Dot matrix watch"]].map(([code,kind,label])=>{const cv=document.createElement("canvas");cv.id=kind+"watch";cv.width=1000;cv.height=1040;cv.tabIndex=0;cv.setAttribute("role","img");cv.setAttribute("aria-label",label);return{code,kind,cv,r:null}});
 const rend=el=>el===tc?lux:el===cc?chr:LIT.find(w=>w.cv===el)?.r??null;   // which renderer draws a canvas
 tc.id="tourbillon";tc.width=1000;tc.height=1040;tc.tabIndex=0;tc.setAttribute("role","img");tc.setAttribute("aria-label","Grand Tourbillon");
+const want=n=>{const f=new URLSearchParams(location.search).get("face");return f===null||+f===n};
 const gl2=window.WebGL2RenderingContext&&tc.getContext("webgl2",{premultipliedAlpha:true,antialias:false});
 if(gl2){track.prepend(tc);live.unshift(null);names.unshift("Grand Tourbillon")}
 dots.innerHTML=names.map(n=>`<button type="button" aria-label="Show ${n} watch" title="${n}"></button>`).join("");
@@ -2447,11 +2448,11 @@ const aim=(cv,e)=>{const l=rend(cv);if(!l||(e.pointerType!=="mouse"&&!held))retu
 addEventListener("deviceorientation",e=>{if(!held&&e.gamma!=null){const c=v=>Math.max(-.7,Math.min(.7,v));[lux,chr,...LIT.map(w=>w.r)].forEach(l=>l&&l.light(c(e.gamma/35),c((e.beta-45)/40)))}});
 if(gl2)new IntersectionObserver(([e],io)=>{if(!e.isIntersecting)return;io.disconnect();
 const mark28=`<svg xmlns="http://www.w3.org/2000/svg" width="895" height="930" viewBox="20 10 895 930" fill="#00ff00">${$("crest").innerHTML}</svg>`;
-try{lux=Luxe(tc,mark28)}catch(err){console.error(err)}
-if(lux)lux.theme(colour);else{tc.remove();dots.firstElementChild.remove();live.shift();mark()}
+if(want(0)){try{lux=Luxe(tc,mark28)}catch(err){console.error(err)}
+if(lux)lux.theme(colour);else{tc.remove();dots.firstElementChild.remove();live.shift();mark()}}
 // the chronograph takes the place of its flat drawing, which stays if this fails
-const flat=$("clock");flat.before(cc);try{chr=Luxe(cc,mark28,"chrono")}catch(err){console.error(err)}
-if(chr)flat.style.display="none";else cc.remove();
+if(want(1)){const flat=$("clock");flat.before(cc);try{chr=Luxe(cc,mark28,"chrono")}catch(err){console.error(err)}
+if(chr)flat.style.display="none";else cc.remove();}
 // beyond `keep` watches holding graphics memory the farthest are parked (never one next to the watch in view) until the swiper comes back
 const trim=keep=>{const x=track.getBoundingClientRect().left,away=cv=>Math.abs(cv.getBoundingClientRect().left-x);
 [[tc,lux],[cc,chr],...LIT.map(w=>[w.cv,w.r])].filter(([,l])=>l&&!l.parked).sort((a,b)=>away(a[0])-away(b[0])).slice(Math.max(0,keep)).forEach(([cv,l])=>{if(away(cv)>1.5*track.clientWidth)l.park()})};
@@ -2460,7 +2461,7 @@ if(!w.r){w.cv.remove();return}
 flat.style.display="none";const i=live.findIndex(l=>l&&l[0].parentNode===flat);if(i>=0)live[i]=null;far.observe(w.cv)};
 // a dot jump sweeps past every slide, so nothing is built or brought back until the swiper stands still; four at most stay awake
 const rouse=()=>{if(o){pause=setTimeout(rouse,600);return}const x=track.getBoundingClientRect().left,near=el=>Math.abs(el.getBoundingClientRect().left-x)<1.5*track.clientWidth;
-const todo=LIT.filter(w=>!w.tried&&near($("watch-"+w.code))),back=[[tc,lux],[cc,chr],...LIT.map(w=>[w.cv,w.r])].filter(([cv,l])=>l&&l.parked&&near(cv)).map(([,l])=>l);
+const todo=LIT.filter(w=>!w.tried&&want(LIT.indexOf(w)+2)&&near($("watch-"+w.code))),back=[[tc,lux],[cc,chr],...LIT.map(w=>[w.cv,w.r])].filter(([cv,l])=>l&&l.parked&&near(cv)).map(([,l])=>l);
 trim(4-todo.length-back.length);back.forEach(l=>l.wake());todo.forEach(build)};
 let pause=0;const settle=()=>{clearTimeout(pause);pause=setTimeout(rouse,150)};
 const far=new IntersectionObserver(es=>{es.forEach(e=>{const l=rend(e.target);if(l&&!o){if(!e.isIntersecting)l.rest();else if(!l.parked)l.wake()}});settle()},{root:track,rootMargin:"0px 90%"});
@@ -2481,6 +2482,6 @@ track.onclick=e=>{const w=hit(e);if(w)open(w)};
 track.addEventListener("keydown",e=>{const w=hit(e);if(w&&(e.key==="Enter"||e.key===" ")){e.preventDefault();open(w)}});
 addEventListener("keydown",e=>{if(e.key==="Escape")close()})})();
 </script><script>(()=>{const f=new URLSearchParams(location.search).get("face");if(f===null)return;
-document.head.insertAdjacentHTML("beforeend","<style>#wdots,#wfin{display:none!important}body{min-height:100vh;overflow:hidden}#watches{width:min(100vw,96vh)!important}</style>");
-const t=document.getElementById("wtrack"),go=()=>{t.scrollLeft=(+f)*t.clientWidth;t.dispatchEvent(new Event("scroll"))};[60,400,1200].forEach(ms=>setTimeout(go,ms))})();</script>
+document.head.insertAdjacentHTML("beforeend","<style>#wtrack>svg{filter:none!important}#wdots,#wfin{display:none!important}body{min-height:100vh;overflow:hidden}#watches{width:min(100vw,96vh)!important}</style>");
+const t=document.getElementById("wtrack"),go=()=>{t.scrollLeft=(+f)*t.clientWidth;t.dispatchEvent(new Event("scroll"))};go();requestAnimationFrame(go);setTimeout(go,200)})();</script>
 </body></html>
