@@ -3,18 +3,60 @@ package com.eee28.aod
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.view.WindowManager
 
 class ClockActivity : Activity() {
+    companion object {
+        var showing: ClockActivity? = null
+    }
+
     private lateinit var clock: ClockView
+    private lateinit var doubleTap: GestureDetector
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         clock = ClockView(this) { settings() }
         setContentView(clock)
+        doubleTap = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                if (showing != null) finish()
+                return true
+            }
+        })
+        apply(intent)
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != 0)
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        apply(intent)
+    }
+
+    private fun apply(intent: Intent) {
+        val aod = intent.getBooleanExtra("aod", false)
+        showing = if (aod) this else null
+        setShowWhenLocked(aod)
+        setTurnScreenOn(aod)
+        val attributes = window.attributes
+        attributes.screenBrightness = if (aod) 0.08f else -1f
+        window.attributes = attributes
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        doubleTap.onTouchEvent(event)
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun onDestroy() {
+        if (showing === this) showing = null
+        super.onDestroy()
     }
 
     private fun settings() {
@@ -27,16 +69,29 @@ class ClockActivity : Activity() {
             arrayOf("Second hand: On", "Second hand: Off"),
             arrayOf("Island: Top and bottom", "Island: Top", "Island: Bottom"),
             arrayOf("Night dimming: Off", "Night dimming: On"))
-        val items = Array(keys.size) { names[it][p.getInt(keys[it], 0)] } + "Allow music access"
+        val on = p.getBoolean("screenOff", false)
+        val items = Array(keys.size) { names[it][p.getInt(keys[it], 0)] } + arrayOf(
+            "Allow music access",
+            "Allow display over other apps",
+            if (on) "Screen-off clock: On" else "Screen-off clock: Off")
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("Customize")
             .setItems(items) { _, i ->
-                if (i == keys.size) {
-                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                } else {
-                    p.edit().putInt(keys[i], (p.getInt(keys[i], 0) + 1) % names[i].size).apply()
-                    clock.invalidate()
-                    settings()
+                when (i) {
+                    keys.size -> startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    keys.size + 1 -> startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")))
+                    keys.size + 2 -> {
+                        val service = Intent(this, ScreenService::class.java)
+                        if (on) stopService(service) else startForegroundService(service)
+                        p.edit().putBoolean("screenOff", !on).apply()
+                        settings()
+                    }
+                    else -> {
+                        p.edit().putInt(keys[i], (p.getInt(keys[i], 0) + 1) % names[i].size).apply()
+                        clock.invalidate()
+                        settings()
+                    }
                 }
             }
             .setPositiveButton("Done", null)
