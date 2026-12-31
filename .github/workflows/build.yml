@@ -20,7 +20,7 @@ jobs:
           cat >> app/src/main/assets/aod.html <<'EOF'
           <style>
           .screen{height:calc(100%/var(--k,1))}
-          .screen .media{position:absolute;top:8px;left:50%;translate:-50%;width:178px;height:38px;padding:4px 10px 4px 5px;background:#000;border:1px solid #2c2c2c;border-radius:30px;overflow:hidden;transition:width .35s,height .35s}
+          .screen .media{position:absolute;top:2px;left:50%;translate:-50%;width:170px;height:var(--ih,34px);padding:3px 10px 3px 4px;background:#000;border:1px solid #2c2c2c;border-radius:30px;overflow:hidden;transition:width .55s cubic-bezier(.3,1.35,.45,1),height .55s cubic-bezier(.3,1.35,.45,1),padding .4s,box-shadow .4s}
           body.low .screen .media{top:auto;bottom:14px}
           .screen .media:before,.media .wave,.media .times,.media .who,.media .ctl{display:none}
           .media .art{width:28px;height:28px;padding:1px}
@@ -34,11 +34,20 @@ jobs:
           .media.open .who{display:block;padding-right:36px}
           .media.open .ctl{display:flex;margin-top:8px;gap:28px}
           #islandPos{display:block;margin:8px auto 0;border:2px solid #2a2a2a;color:#999;padding:6px 11px;font-size:12px}
+          .media .art{transition:width .45s,height .45s}
+          .screen .media.open{box-shadow:0 10px 30px #000c,0 0 0 1px #444}
+          .media.open .who,.media.open .ctl{animation:rise .35s .16s both}
+          .media:active{scale:.96}
+          @keyframes rise{from{opacity:0;translate:0 8px}}
+          .eq{right:14px!important}
+          body.wall .slide,body.wall #track{background:transparent}
+          .wallbtn{display:inline-block;margin:8px 4px 0;border:2px solid #2a2a2a;color:#999;padding:6px 11px;font-size:12px}
           </style>
           <script>
           const basePaintFace=paint;
           paint=i=>{basePaintFace(i);const s=slides[i];if(!s)return;const sc=s.firstElementChild;let f=sc.querySelector("iframe");
-          if(i!==current()){if(f)f.remove();return}
+          slides.forEach((o,j)=>{if(Math.abs(j-current())>1)o.querySelector("iframe")?.remove()});
+          if(Math.abs(i-current())>1)return;
           sc.querySelector(".face").style.display="none";
           if(!f){f=document.createElement("iframe");f.src="clocks.html?face="+list[i];f.style.cssText="order:-1;flex:none;width:345px;height:360px;border:0;pointer-events:none";sc.appendChild(f)}};
           let low=read("aod-island-low",false),seen=0;
@@ -56,9 +65,99 @@ jobs:
           const name=()=>b.textContent="Island: "+(low?"bottom":"top");name();
           b.onclick=()=>{low=!low;save("aod-island-low",low);document.body.classList.toggle("low",low);name()};
           $("chips").after(b)}
+          let wall=read("aod-wall","");
+          const useWall=()=>{document.body.classList.toggle("wall",!!wall);document.body.style.background=wall?`linear-gradient(#0009,#0009),url(${wall}) center/cover #000`:""};
+          useWall();
+          if(!AOD){const pick=document.createElement("input");pick.type="file";pick.accept="image/*";pick.hidden=true;
+          const add=document.createElement("button"),del=document.createElement("button");add.className=del.className="wallbtn";add.textContent="Wallpaper";del.textContent="Remove wallpaper";
+          add.onclick=()=>pick.click();del.onclick=()=>{wall="";save("aod-wall",wall);useWall()};
+          pick.onchange=()=>{const file=pick.files[0];if(!file)return;const img=new Image;img.onload=()=>{const k=Math.min(1,1600/img.height),c=document.createElement("canvas");c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);wall=c.toDataURL("image/jpeg",.8);save("aod-wall",wall);useWall();URL.revokeObjectURL(img.src)};img.src=URL.createObjectURL(file);pick.value=""};
+          $("chips").after(add,del,pick)}
           draw();
           </script>
           EOF
+      - name: Add wallpaper picker and see-through clocks
+        run: |
+          cat > app/src/main/java/com/eee28/aod/Clocks.java <<'EOF'
+          package com.eee28.aod;
+
+          import android.app.Activity;
+          import android.net.Uri;
+          import android.view.View;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+
+          final class Clocks {
+              static ValueCallback<Uri[]> pick;
+
+              static WebView view(Activity a, boolean aod) {
+                  WebView w = new WebView(a);
+                  w.setBackgroundColor(0xFF000000);
+                  w.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                  w.setOnLongClickListener(v -> true);
+                  w.setHapticFeedbackEnabled(false);
+                  WebSettings s = w.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setTextZoom(100);
+                  w.addJavascriptInterface(new Phone(a), "Phone");
+                  w.setWebChromeClient(new WebChromeClient() {
+                      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                          if (pick != null) pick.onReceiveValue(null);
+                          pick = cb;
+                          a.startActivityForResult(p.createIntent(), 7);
+                          return true;
+                      }
+                  });
+                  w.loadUrl("file:///android_asset/aod.html" + (aod ? "?aod" : ""));
+                  return w;
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/eee28/aod/MainActivity.java <<'EOF'
+          package com.eee28.aod;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebView;
+          import android.widget.FrameLayout;
+
+          public class MainActivity extends Activity {
+              private WebView web;
+
+              @Override protected void onCreate(Bundle b) {
+                  super.onCreate(b);
+                  web = Clocks.view(this, false);
+                  FrameLayout page = new FrameLayout(this);
+                  page.setBackgroundColor(0xFF000000);
+                  page.setFitsSystemWindows(true);
+                  page.addView(web);
+                  setContentView(page);
+
+                  if (Build.VERSION.SDK_INT >= 33)
+                      requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 1);
+              }
+
+              @Override protected void onActivityResult(int request, int result, Intent data) {
+                  super.onActivityResult(request, result, data);
+                  if (request == 7 && Clocks.pick != null) {
+                      Clocks.pick.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+                      Clocks.pick = null;
+                  }
+              }
+
+              @Override protected void onDestroy() {
+                  web.destroy();
+                  super.onDestroy();
+              }
+          }
+          EOF
+          sed -i 's/<style>#wtrack>svg{filter:none!important}/<style>html,body{background:transparent!important}#wtrack>svg{filter:none!important}/' app/src/main/assets/clocks.html
       - run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
