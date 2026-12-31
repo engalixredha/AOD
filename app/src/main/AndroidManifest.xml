@@ -11,6 +11,13 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".TourbillonActivity" android:label="Native Tourbillon" android:exported="true"
+            android:screenOrientation="portrait" android:taskAffinity="com.eee28.aod.tourbillon">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
         <service android:name=".ScreenService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Shows a clock when the screen is turned off"/>
         </service>
