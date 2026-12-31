@@ -20,6 +20,7 @@ jobs:
           cat >> app/src/main/assets/aod.html <<'EOF'
           <style>
           .screen{height:calc(100%/var(--k,1))}
+          .screen .face{display:none!important}
           .screen .media{position:absolute;top:2px;left:50%;translate:-50%;width:170px;height:var(--ih,34px);padding:3px 10px 3px 4px;background:#000;border:1px solid #2c2c2c;border-radius:30px;overflow:hidden;transition:width .55s cubic-bezier(.3,1.35,.45,1),height .55s cubic-bezier(.3,1.35,.45,1),padding .4s,box-shadow .4s}
           body.low .screen .media{top:auto;bottom:14px}
           .screen .media:before,.media .wave,.media .times,.media .who,.media .ctl{display:none}
@@ -42,6 +43,25 @@ jobs:
           .eq{right:14px!important}
           body.wall .slide,body.wall #track{background:transparent}
           .wallbtn{display:inline-block;margin:8px 4px 0;border:2px solid #2a2a2a;color:#999;padding:6px 11px;font-size:12px}
+          :is(.screen .media.open,body.low .screen .media){width:360px;height:196px;padding:16px;border-radius:38px;display:block;box-shadow:0 10px 30px #000c,0 0 0 1px #3a3a3a;background:linear-gradient(160deg,#1b1b1d,#000 60%)}
+          :is(.screen .media.open,body.low .screen .media) .art{width:54px;height:54px;border-radius:16px}
+          :is(.screen .media.open,body.low .screen .media) .art img{border-radius:12px}
+          :is(.screen .media.open,body.low .screen .media) .who{display:block;padding-right:36px}
+          :is(.screen .media.open,body.low .screen .media) .wave{display:block;height:22px;margin-top:8px}
+          :is(.screen .media.open,body.low .screen .media) .times{display:flex}
+          :is(.screen .media.open,body.low .screen .media) .ctl{display:flex;margin-top:4px;gap:30px}
+          :is(.screen .media.open,body.low .screen .media) .ctl button{width:46px;height:46px}
+          :is(.screen .media.open,body.low .screen .media) .eq{top:30px;right:22px!important}
+          body.low .screen{padding-bottom:200px;gap:12px}
+          body.low .screen iframe{height:300px!important}
+          body.app header b{letter-spacing:6px}
+          body.app .screen{border:1px solid #222;border-radius:40px}
+          #chips button,.wallbtn,#islandPos{border:1px solid #333!important;border-radius:30px!important;background:#101012;padding:8px 14px;transition:.2s}
+          #chips button[aria-pressed=true]{background:#eee;color:#000}
+          .big{border-radius:30px;transition:transform .15s}
+          .big:active,.wallbtn:active,#chips button:active{transform:scale(.95)}
+          .panel{border-radius:28px 28px 0 0;animation:up .3s ease-out}
+          @keyframes up{from{translate:0 60px;opacity:0}}
           </style>
           <script>
           const basePaintFace=paint;
