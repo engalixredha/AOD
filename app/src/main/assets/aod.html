@@ -3,9 +3,13 @@
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,Roboto,sans-serif}
 #track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
-.f{flex:0 0 100%;display:grid;place-items:center}.f svg{width:92vw;max-height:92vh}
+.f{flex:0 0 100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}.f>svg{width:92vw;max-height:66vh}
+.info{min-height:110px;text-align:center;font-size:15px;line-height:1.8;color:#8a8a8a}
+#opts{position:fixed;left:0;right:0;bottom:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#opts button{background:#000;border:1px solid #3a3a3a;border-radius:20px;color:#666;padding:7px 12px;font-size:13px}
+#opts button[aria-pressed=true]{border-color:#b4b4b4;color:#eee}
 svg{fill:none;stroke-linecap:round;stroke-linejoin:round}text{stroke:none;text-anchor:middle;dominant-baseline:central}
-</style></head><body><div id="track"></div>
+</style></head><body><div id="track"></div><div id="opts"></div>
 <svg width="0" height="0" style="position:absolute"><symbol id="crest" viewBox="20 10 895 930"><g stroke="#8a8a8a" stroke-width="14" fill="none"><g><path d="M40 255 L450 28 L450 118 L115 300 L118.8128034 513.02688988 L237.09508561 456.4299424 L237.93416522 519.51108591 L114.71291866 574.5692603 L111.19673157 721.85339355 L231.27224731 773.63024902 L232.45533752 842.10009766 L48.30292892 765.12561035 L40 255 Z" /></g><g><path d="M258 291 L450 186 L450 271 L330 338 L329.99999752 502.61243055 L450 435.05004883 L450 511.18276759 L330.25793705 578.03826583 L329.04849243 819.22924805 L396.35470581 849.56726074 L396.46292114 920.23516846 L269.6161499 857.17828369 L258 291 Z" /></g><g><path d="M478 28 L893 257 L893 331.21362305 L558 158 L558 201 L893 386 L893 473 L558 289 L557.15498958 473.68421053 L717.62408447 397.87530518 L795.99078369 440.75979614 L478.86123657 586.33972168 L478 28 Z" /></g><g transform="matrix(1 0 0 .929 -190 -14.36)"><g><path transform="matrix(1, 0, 0, 0.963513076305389, 0, 36.8517913818359)" d="M607 715 L634 673 L788 595 L830 620 L830 735 L812 757 L671 859 L671 905 L830 826 L830 901 L607 1010 L607 848 L630 818 L762 720 L762 679 L671 720 L671 745 L607 777 L607 715 Z" fill-rule="evenodd" /></g><g><path d="M850.71289062 626.83306885 L878 575 L1012 502 L1083 542 L1083 624 L1048 659 L1083 681 L1083 761.41870117 L1053 793.6706543 L888.93640137 872.6340332 L851 859 L851 759 L878 729 L851 710 L850.71289062 626.83306885 Z M920 622 L1011 574 L1011 633 L920 683 L920 622 Z M920 750 L1011 701 L1011 764 L920 810 L920 750 Z" fill-rule="evenodd" /></g></g></g></symbol></svg>
 <script>
 const W="#b4b4b4",G="#6e6e6e",D="#3a3a3a",TAU=Math.PI*2,p2=n=>String(n).padStart(2,"0");
@@ -48,9 +52,21 @@ const time=()=>{const d=new Date,S=d.getSeconds(),m=d.getMinutes()+S/60;return{d
 const AOD=location.search.includes("aod"),track=document.getElementById("track");
 let saved=0;try{saved=Math.min(FACES.length-1,+localStorage.getItem("aod-face")||0)}catch(e){}
 const shown=AOD?[FACES[saved]]:FACES;
-track.innerHTML=shown.map(()=>`<div class="f"><svg viewBox="0 0 220 220"></svg></div>`).join("");
+track.innerHTML=shown.map(()=>`<div class="f"><svg viewBox="0 0 220 220"></svg><div class="info"></div></div>`).join("");
 const svgs=track.querySelectorAll(".f>svg");
-const draw=()=>{const t=time();shown.forEach((f,i)=>svgs[i].innerHTML=f[1](t))};
+// lines under the clock; each one can be switched on or off in the picker
+const EXAMS=[["Advanced Electrical Machines Exam", "2026-12-28T09:00:00"], ["Power Engineering Exam", "2026-12-30T09:00:00"], ["Probability Methods Exam", "2027-01-05T09:00:00"], ["Electromagnetic Fields Exam", "2027-01-10T09:00:00"], ["Digital System Design Exam", "2027-01-14T09:00:00"]];   // snapshot of the class website's exam list
+const INFO={date:["Date",t=>t.d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})],
+battery:["Battery",()=>window.Phone?"Battery "+Phone.battery():""],
+exam:["Next exam",t=>{const x=EXAMS.find(e=>new Date(e[1])>t.d);if(!x)return"";const day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()),n=Math.round((day(new Date(x[1]))-day(t.d))/864e5);return x[0].replace(/ Exam$/,"")+" \u00b7 "+(n?n===1?"tomorrow":"in "+n+" days":"today")}],
+alarm:["Alarm",()=>{const a=window.Phone?Phone.alarm():"";return a?"Alarm "+a:""}]};
+let on=["date","battery"];try{const v=JSON.parse(localStorage.getItem("aod-info"));if(Array.isArray(v))on=v}catch(e){}
+const infos=track.querySelectorAll(".info");
+const draw=()=>{const t=time();shown.forEach((f,i)=>svgs[i].innerHTML=f[1](t));
+const text=Object.keys(INFO).filter(k=>on.includes(k)).map(k=>INFO[k][1](t)).filter(Boolean).map(x=>"<div>"+x+"</div>").join("");infos.forEach(e=>e.innerHTML=text)};
+if(!AOD){const opts=document.getElementById("opts");
+opts.innerHTML=Object.entries(INFO).map(([k,v])=>`<button data-k="${k}" aria-pressed="${on.includes(k)}">${v[0]}</button>`).join("");
+opts.onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;on=on.includes(k)?on.filter(x=>x!==k):[...on,k];b.setAttribute("aria-pressed",on.includes(k));try{localStorage.setItem("aod-info",JSON.stringify(on))}catch(x){}draw()}}
 draw();setInterval(draw,1000);
 if(!AOD){requestAnimationFrame(()=>track.scrollLeft=saved*track.clientWidth);
 track.addEventListener("scroll",()=>{try{localStorage.setItem("aod-face",Math.round(track.scrollLeft/track.clientWidth))}catch(e){}},{passive:true})}
