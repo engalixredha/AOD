@@ -2,6 +2,8 @@ package com.eee28.aod
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -10,6 +12,8 @@ import android.view.GestureDetector
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
@@ -26,6 +30,12 @@ class ClockActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // draw behind the camera cutout too
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
+        window.setDecorFitsSystemWindows(false)
+        actionBar?.hide()
         clock = ClockView(this) { settings() }
         setContentView(clock)
         button = Button(this)
@@ -45,6 +55,18 @@ class ClockActivity : Activity() {
             startForegroundService(Intent(this, ScreenService::class.java))
         if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != 0)
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+    }
+
+    private fun hideBars() {
+        window.insetsController?.let {
+            it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            it.hide(WindowInsets.Type.systemBars())
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideBars()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -73,6 +95,23 @@ class ClockActivity : Activity() {
         super.onDestroy()
     }
 
+    private fun musicAccess() {
+        val granted = getSystemService(NotificationManager::class.java)
+            .isNotificationListenerAccessGranted(ComponentName(this, MediaListener::class.java))
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(if (granted) "Music access is on" else "Music access")
+            .setMessage("1. Tap Notification access and try to turn on AOD Kotlin.\n" +
+                "2. If Android blocks it, come back and tap App info. Open the three-dot menu and choose Allow restricted settings.\n" +
+                "3. Tap Notification access again and turn it on.")
+            .setPositiveButton("Notification access") { _, _ ->
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            }
+            .setNeutralButton("App info") { _, _ ->
+                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+            }
+            .show()
+    }
+
     private fun settings() {
         val p = clock.prefs
         val keys = arrayOf("layout", "face", "accent", "seconds", "island", "night")
@@ -92,7 +131,7 @@ class ClockActivity : Activity() {
             .setTitle("Customize")
             .setItems(items) { _, i ->
                 when (i) {
-                    keys.size -> startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    keys.size -> musicAccess()
                     keys.size + 1 -> startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:$packageName")))
                     keys.size + 2 -> {
@@ -108,7 +147,7 @@ class ClockActivity : Activity() {
                     }
                 }
             }
-            .setPositiveButton("Done", null)
+            .setPositiveButton("Done") { _, _ -> hideBars() }
             .show()
     }
 }
