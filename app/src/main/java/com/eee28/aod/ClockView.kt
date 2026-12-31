@@ -14,7 +14,10 @@ import android.os.SystemClock
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.OvershootInterpolator
+import android.webkit.WebView
+import android.widget.FrameLayout
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.abs
@@ -31,6 +34,37 @@ class ClockView(context: Context, private val openSettings: () -> Unit) : View(c
     private val bottom = RectF()
     private val close = Runnable { expand(false) }
     private val exams = listOf("Probability" to "2027-01-05", "EM Fields" to "2027-01-10", "Digital Design" to "2027-01-14")
+    private var tourbillon: WebView? = null
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        post {
+            val root = parent as? ViewGroup ?: return@post
+            if (tourbillon != null) return@post
+            root.setBackgroundColor(Color.BLACK)
+            val web = WebView(context)
+            web.setBackgroundColor(Color.BLACK)
+            web.settings.javaScriptEnabled = true
+            web.settings.domStorageEnabled = true
+            web.settings.textZoom = 100
+            val scale = width / 360f
+            root.addView(web, 0, FrameLayout.LayoutParams((345 * scale).toInt(), (360 * scale).toInt()))
+            web.loadUrl("file:///android_asset/clocks.html?face=0")
+            tourbillon = web
+            invalidate()
+        }
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == VISIBLE) tourbillon?.onResume() else tourbillon?.onPause()
+    }
+
+    override fun onDetachedFromWindow() {
+        tourbillon?.destroy()
+        tourbillon = null
+        super.onDetachedFromWindow()
+    }
 
     private val gestures = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent) = true
@@ -110,18 +144,25 @@ class ClockView(context: Context, private val openSettings: () -> Unit) : View(c
         val now = Calendar.getInstance()
         val minute = now[Calendar.MINUTE]
         val island = prefs.getInt("island", 0)
-        c.drawColor(Color.BLACK)
+        val watch = prefs.getInt("face", 0) == 0
+        val dx = minute % 3 * 3f - 3
+        val dy = minute % 5 * 2f - 4
+        val cy = h * if (media != null && island != 1) 0.34f else 0.42f
+        tourbillon?.let {
+            it.visibility = if (watch) VISIBLE else GONE
+            it.translationX = (7.5f + dx) * unit
+            it.translationY = (cy - 180 + dy) * unit
+        }
+        if (!watch) c.drawColor(Color.BLACK)
         c.scale(unit, unit)
         top.setEmpty()
         bottom.setEmpty()
 
         c.save()
-        c.translate(minute % 3 * 3f - 3, minute % 5 * 2f - 4)
-        val cy = h * if (media != null && island != 1) 0.34f else 0.42f
-        if (prefs.getInt("face", 0) == 0) analog(c, cy, now, accent)
-        else text(c, SimpleDateFormat("HH:mm", Locale.UK).format(now.time), 180f, cy + 34, 104f, accent)
-        text(c, SimpleDateFormat("EEEE, d MMMM", Locale.UK).format(now.time), 180f, cy + 160, 18f, Color.LTGRAY)
-        if (prefs.getInt("layout", 0) == 0) info(c, cy + 210, accent)
+        c.translate(dx, dy)
+        if (!watch) text(c, SimpleDateFormat("HH:mm", Locale.UK).format(now.time), 180f, cy + 34, 104f, accent)
+        text(c, SimpleDateFormat("EEEE, d MMMM", Locale.UK).format(now.time), 180f, cy + 188, 18f, Color.LTGRAY)
+        if (prefs.getInt("layout", 0) == 0) info(c, cy + 228, accent)
         c.restore()
 
         if (media != null) {
@@ -139,35 +180,6 @@ class ClockView(context: Context, private val openSettings: () -> Unit) : View(c
 
         val playing = media?.playbackState?.state == PlaybackState.STATE_PLAYING
         postInvalidateDelayed(if (playing) 100L else 1000 - System.currentTimeMillis() % 1000)
-    }
-
-    private fun analog(c: Canvas, cy: Float, now: Calendar, accent: Int) {
-        c.save()
-        c.translate(180f, cy)
-        fun hand(degrees: Float, from: Float, to: Float, w: Float, color: Int) {
-            paint.style = Paint.Style.STROKE
-            paint.strokeCap = Paint.Cap.ROUND
-            paint.strokeWidth = w
-            paint.color = color
-            c.save()
-            c.rotate(degrees)
-            c.drawLine(0f, -from, 0f, -to, paint)
-            c.restore()
-        }
-        for (i in 0 until 60) hand(i * 6f, if (i % 5 == 0) 106f else 116f, 122f, if (i % 5 == 0) 3f else 1f, if (i % 5 == 0) Color.LTGRAY else Color.DKGRAY)
-        val battery = context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 2f
-        paint.color = accent
-        c.drawArc(-132f, -132f, 132f, 132f, -90f, battery * 3.6f, false, paint)
-        val minute = now[Calendar.MINUTE]
-        hand(now[Calendar.HOUR] * 30 + minute / 2f, -10f, 64f, 7f, Color.WHITE)
-        hand(minute * 6f, -14f, 100f, 4f, Color.WHITE)
-        if (prefs.getInt("seconds", 0) == 0) hand(now[Calendar.SECOND] * 6f, -20f, 112f, 1.5f, accent)
-        paint.style = Paint.Style.FILL
-        paint.color = accent
-        c.drawCircle(0f, 0f, 5f, paint)
-        c.restore()
     }
 
     private fun info(c: Canvas, y: Float, accent: Int) {
@@ -239,6 +251,7 @@ class ClockView(context: Context, private val openSettings: () -> Unit) : View(c
 
         val x = r.centerX()
         val by = r.bottom - 32
+        paint.style = Paint.Style.FILL
         paint.color = accent
         c.drawCircle(x, by, 22f, paint)
         if (playing) {
