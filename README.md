@@ -1,6 +1,6 @@
 # AOD
 
-An always-on style display for Android (built for the Poco X6 Pro): 18 outline clocks,
+An always-on style display for Android (built for the Poco X6 Pro): 17 outline clocks,
 date, battery, next exam, next alarm and music controls.
 
 ## Get the APK
@@ -19,4 +19,4 @@ Releases section, newest release, download `AOD.apk`.
 
 Double tap outside the music buttons, or press power again, to close the clock.
 
-Font: Montserrat (SIL Open Font License, see `app/src/main/assets/OFL.txt`).
+Font: Chakra Petch (SIL Open Font License, see `app/src/main/assets/OFL.txt`).
