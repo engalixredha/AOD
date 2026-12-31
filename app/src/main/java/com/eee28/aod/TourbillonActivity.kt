@@ -23,6 +23,15 @@ class TourbillonView(context: Context) : View(context) {
     private val dial = RadialGradient(-30f, -40f, 150f, intArrayOf(0xFF34373E.toInt(), 0xFF101114.toInt(), 0xFF050506.toInt()), null, Shader.TileMode.CLAMP)
     private val metal = LinearGradient(-4f, 0f, 4f, 0f, intArrayOf(Color.WHITE, 0xFFD0D2D6.toInt(), 0xFF6C6F76.toInt()), floatArrayOf(0f, 0.5f, 0.51f), Shader.TileMode.CLAMP)
 
+    // crest outline, in the same coordinates as the original artwork
+    private val crest = Path().apply {
+        outline(this, "40,255 450,28 450,118 115,300 119,513 237,456 238,520 115,575 111,722 231,774 232,842 48,765")
+        outline(this, "258,291 450,186 450,271 330,338 330,503 450,435 450,511 330,578 329,819 396,850 396,920 270,857")
+        outline(this, "478,28 893,257 893,331 558,158 558,201 893,386 893,473 558,289 557,474 718,398 796,441 479,586")
+        outline(this, "417,627 444,575 598,502 640,525 640,634 622,656 481,751 481,796 640,719 640,790 417,892 417,744 440,716 572,624 572,586 481,624 481,648 417,678")
+        outline(this, "661,568 688,520 822,452 893,488 893,564 858,599 893,619 893,693 863,723 699,797 661,784 661,691 688,664 661,646")
+    }
+
     override fun onDraw(c: Canvas) {
         c.drawColor(Color.BLACK)
         c.translate(width / 2f, height / 2f)
@@ -38,12 +47,13 @@ class TourbillonView(context: Context) : View(context) {
 
         ring(c, 6..66 step 3, 0.25f, 0x14FFFFFF)
 
-        paint.style = Paint.Style.FILL
-        paint.color = 0xFF9A9DA4.toInt()
+        fill(null, 0xFF9A9DA4.toInt())
+        c.save()
         for (i in 0 until 60) {
             c.drawRect(-0.25f, -88f, 0.25f, -84f, paint)
             c.rotate(6f)
         }
+        c.restore()
 
         for (i in 0 until 12) {
             if (i == 6) continue
@@ -58,9 +68,22 @@ class TourbillonView(context: Context) : View(context) {
             c.restore()
         }
 
+        c.save()
+        c.translate(-11f, -62f)
+        c.scale(22f / 895f, 22f / 895f)
+        c.translate(-20f, -10f)
+        ring(c, IntRange.EMPTY, 14f, 0xFFB8BAC0.toInt())
+        c.drawPath(crest, paint)
+        c.restore()
+        label(c, "TOURBILLON", 0f, -30f, 6f, 0xFF9A9DA4.toInt(), 0.3f)
+
         val now = Calendar.getInstance()
         val minute = now[Calendar.MINUTE]
         val second = now[Calendar.SECOND] + now[Calendar.MILLISECOND] / 1000f
+        val date = now[Calendar.DAY_OF_MONTH]
+        subdial(c, -46f, (now[Calendar.HOUR_OF_DAY] + minute / 60f) * 15f, "24", "12")
+        subdial(c, 46f, date * 360f / 31f, "31", date.toString())
+
         tourbillon(c, second)
         hand(c, now[Calendar.HOUR] * 30 + minute / 2f, 48f, 5f)
         hand(c, minute * 6 + second / 10, 76f, 3.6f)
@@ -71,6 +94,44 @@ class TourbillonView(context: Context) : View(context) {
         c.drawCircle(0f, 0f, 1.5f, paint)
 
         if (isShown) postInvalidateDelayed(33)
+    }
+
+    private fun outline(path: Path, points: String) {
+        points.split(" ").forEachIndexed { i, point ->
+            val (x, y) = point.split(",").map { it.toFloat() }
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+    }
+
+    private fun label(c: Canvas, value: String, x: Float, y: Float, size: Float, color: Int, spacing: Float = 0f) {
+        fill(null, color)
+        paint.textSize = size
+        paint.textAlign = Paint.Align.CENTER
+        paint.letterSpacing = spacing
+        c.drawText(value, x, y, paint)
+    }
+
+    private fun subdial(c: Canvas, x: Float, degrees: Float, topText: String, bottomText: String) {
+        c.save()
+        c.translate(x, -2f)
+        fill(null, 0xFF0A0B0D.toInt())
+        c.drawCircle(0f, 0f, 18f, paint)
+        ring(c, 18..18, 1.2f, 0xFF7C7F86.toInt())
+        fill(null, 0xFF9A9DA4.toInt())
+        c.save()
+        for (i in 0 until 12) {
+            c.drawRect(-0.25f, -16f, 0.25f, -13.5f, paint)
+            c.rotate(30f)
+        }
+        c.restore()
+        label(c, topText, 0f, -7f, 4.5f, 0xFF9A9DA4.toInt())
+        label(c, bottomText, 0f, 11f, 6f, Color.WHITE)
+        c.rotate(degrees)
+        hand(c, 0f, 13f, 1.4f)
+        fill(case)
+        c.drawCircle(0f, 0f, 1.8f, paint)
+        c.restore()
     }
 
     private fun tourbillon(c: Canvas, second: Float) {
@@ -121,6 +182,7 @@ class TourbillonView(context: Context) : View(context) {
     private fun fill(shader: Shader?, color: Int = Color.WHITE) {
         paint.style = Paint.Style.FILL
         paint.clearShadowLayer()
+        paint.letterSpacing = 0f
         paint.color = color
         paint.shader = shader
     }
