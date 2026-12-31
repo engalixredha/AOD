@@ -1,0 +1,12 @@
+plugins { id "com.android.application" }
+android {
+    namespace "com.eee28.aod"
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.eee28.aod"
+        minSdk 30
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+}
